@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>15 пазлов для детей</title>
+  <script async src="/sdk.js" onload="initSDK()"></script>
+  <style>
+    * {
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: url("fon.jpg") no-repeat center center fixed;
+      background-size: cover;
+      font-family: Arial, sans-serif;
+      padding: 20px;
+      overflow-x: hidden;
+      overscroll-behavior: none;
+      position: relative;
+    }
+    h1 {
+      text-align: center;
+      font-size: 1.8rem;
+      color: #e0ffe0;
+      text-shadow: 0 0 12px #000;
+      background: rgba(0,0,0,0.5);
+      padding: 12px;
+      border-radius: 12px;
+      margin: 10px 0 25px;
+    }
+    .puzzle-container {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 30px;
+      justify-content: center;
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+    .puzzle {
+      background: rgba(0,0,0,0.4);
+      border-radius: 20px;
+      padding: 15px;
+      backdrop-filter: blur(2px);
+      text-align: center;
+    }
+    .puzzle h3 {
+      margin: 0 0 10px;
+      font-size: 1.2rem;
+      color: #ffeb3b;
+    }
+    .puzzle-content {
+      display: flex;
+      gap: 15px;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .game-area {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .game {
+      position: relative;
+      width: 300px;
+      height: 300px;
+      border: 3px solid #4caf50;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #2a2a2a;
+      box-shadow: 0 0 30px rgba(0,0,0,0.7);
+    }
+    .game.completed {
+      background-size: cover !important;
+      background-position: center !important;
+      background-repeat: no-repeat !important;
+    }
+    .piece {
+      position: absolute;
+      width: 100px;
+      height: 100px;
+      background-size: 300px 300px;
+      cursor: grab;
+      touch-action: none;
+      z-index: 10;
+    }
+    .piece:active {
+      cursor: grabbing;
+    }
+    .pieces-stack {
+      background: rgba(0,0,0,0.5);
+      border-radius: 12px;
+      padding: 15px;
+      min-width: 110px;
+    }
+    .stack-title {
+      font-size: 0.8rem;
+      color: #ffeb3b;
+      text-align: center;
+      margin-bottom: 8px;
+    }
+    .stack-area {
+      position: relative;
+      width: 85px;
+      height: 85px;
+      background: rgba(0,0,0,0.3);
+      border-radius: 12px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .stack-piece {
+      width: 75px;
+      height: 75px;
+      background-size: 225px 225px;
+      border-radius: 8px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+      cursor: grab;
+      position: absolute;
+    }
+    .stack-count {
+      text-align: center;
+      margin-top: 25px;
+      font-size: 0.7rem;
+      background: rgba(0,0,0,0.7);
+      padding: 2px 6px;
+      border-radius: 20px;
+      display: inline-block;
+    }
+    .win {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 1.3rem;
+      color: #ffeb3b;
+      text-shadow: 0 0 25px #f00;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.8s;
+      z-index: 20;
+      background: rgba(0,0,0,0.7);
+      padding: 10px 20px;
+      border-radius: 50px;
+      white-space: nowrap;
+    }
+    .controls {
+      margin-top: 12px;
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+    }
+    button {
+      padding: 8px 20px;
+      font-size: 0.9rem;
+      background: #4caf50;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+    button:active {
+      transform: scale(0.97);
+    }
+    .solution-btn {
+      background: #ff9800;
+    }
+    .puzzle-completed {
+      border-color: #ffeb3b;
+      box-shadow: 0 0 20px #ffeb3b;
+    }
+    
+    /* Стили для поздравления */
+    .congrats-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.9);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+      opacity: 0;
+      visibility: hidden;
+      transition: all 0.3s ease;
+    }
+    .congrats-overlay.show {
+      opacity: 1;
+      visibility: visible;
+    }
+    .congrats-content {
+      background: linear-gradient(135deg, #4caf50, #ff9800);
+      padding: 40px 60px;
+      border-radius: 30px;
+      text-align: center;
+      animation: bounce 0.5s ease;
+      box-shadow: 0 0 50px rgba(255,215,0,0.5);
+    }
+    .congrats-content h2 {
+      font-size: 2.5rem;
+      color: #fff;
+      margin: 0 0 20px 0;
+      text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+    }
+    .congrats-content p {
+      font-size: 1.3rem;
+      color: #fff;
+      margin: 0 0 30px 0;
+    }
+    .reset-game-btn {
+      background: #fff;
+      color: #4caf50;
+      border: none;
+      padding: 12px 30px;
+      font-size: 1.2rem;
+      font-weight: bold;
+      border-radius: 50px;
+      cursor: pointer;
+      transition: transform 0.2s;
+    }
+    .reset-game-btn:active {
+      transform: scale(0.95);
+    }
+    @keyframes bounce {
+      0% { transform: scale(0.8); opacity: 0; }
+      80% { transform: scale(1.05); }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    @media (min-width: 768px) {
+      .game { width: 360px; height: 360px; }
+      .piece { width: 120px; height: 120px; background-size: 360px 360px; }
+      .stack-piece { width: 90px; height: 90px; background-size: 270px 270px; }
+      .stack-area { width: 100px; height: 100px; }
+      h1 { font-size: 2.4rem; }
+    }
+  </style>
+</head>
+<body oncontextmenu="return false;">
+
+<h1 id="gameTitle">🧩 15 пазлов для детей 🧩</h1>
+<div class="puzzle-container" id="container"></div>
+
+<!-- Окно поздравления -->
+<div id="congratsOverlay" class="congrats-overlay">
+  <div class="congrats-content">
+    <h2>🎉 Поздравляем! 🎉</h2>
+    <p>Вы собрали все 15 пазлов!</p>
+    <button class="reset-game-btn" id="resetGameBtn">🔄 Начать заново</button>
+  </div>
+</div>
+
+<script>
+// ========== ОЧИСТКА СТАРЫХ ДАННЫХ ==========
+const OLD_KEYS = [
+  'puzzle_completed_v38', 'puzzle_completed_v37', 'puzzle_completed_v36', 
+  'puzzle_completed_v35', 'puzzle_completed_v34', 'puzzle_completed_v33',
+  'puzzle_completed_v32', 'puzzle_completed_v31', 'puzzle_completed_v30',
+  'puzzle_completed_v29', 'puzzle_completed_v28', 'puzzle_completed_v27',
+  'puzzle_completed_v26', 'puzzle_completed_v25', 'puzzle_completed_v24',
+  'puzzle_completed_v23', 'puzzle_completed_v22', 'puzzle_completed_v21',
+  'puzzle_completed_v20', 'puzzle_completed_v19', 'puzzle_completed_v18',
+  'puzzle_completed_v17', 'puzzle_completed_v16', 'puzzle_completed_v15',
+  'puzzle_completed_v14', 'puzzle_completed_v13', 'puzzle_completed_v12',
+  'puzzle_completed_v11', 'puzzle_completed_v10', 'puzzle_completed_v9',
+  'puzzle_completed_v8', 'puzzle_completed_v7', 'puzzle_completed_v6',
+  'puzzle_completed_v5', 'puzzle_completed_v4', 'puzzle_completed_v3',
+  'puzzle_completed_v2', 'puzzle_completed_v1', 'puzzle_completed'
+];
+OLD_KEYS.forEach(key => {
+  if (localStorage.getItem(key)) {
+    localStorage.removeItem(key);
+  }
+});
+
+// ========== YANDEX GAMES SDK ==========
+let yaGames = null;
+let currentLanguage = 'ru';
+let allGames = [];
+
+async function initSDK() {
+  if (typeof YaGames !== 'undefined') {
+    try {
+      yaGames = await YaGames.init();
+      const env = await yaGames.getEnvironment();
+      if (env && env.i18n && env.i18n.lang) currentLanguage = env.i18n.lang;
+      await yaGames.getPlayer();
+      yaGames.ready();
+      updateUIText();
+    } catch(e) {}
+  }
+}
+
+function updateUIText() {
+  const isEn = currentLanguage === 'en';
+  const title = document.getElementById('gameTitle');
+  if (title) title.innerHTML = isEn ? '🧩 15 puzzles for kids 🧩' : '🧩 15 пазлов для детей 🧩';
+  
+  document.querySelectorAll('.puzzle').forEach(puzzle => {
+    const shuffleBtn = puzzle.querySelector('.controls button:first-child');
+    const solutionBtn = puzzle.querySelector('.controls button:last-child');
+    const stackTitle = puzzle.querySelector('.stack-title');
+    const winText = puzzle.querySelector('.win');
+    if (shuffleBtn) shuffleBtn.textContent = isEn ? '🔀 Shuffle' : '🔀 Перемешать';
+    if (solutionBtn) solutionBtn.textContent = isEn ? '👁️ Show' : '👁️ Показать';
+    if (stackTitle) stackTitle.textContent = isEn ? '📦 Pieces' : '📦 Кусочки';
+    if (winText) winText.textContent = isEn ? '✅ Done! 🎉' : '✅ Готово! 🎉';
+  });
+}
+
+async function showAd() {
+  if (yaGames) {
+    try { await yaGames.adv.showFullscreen(); } catch(e) {}
+  }
+}
+
+// ========== СОХРАНЕНИЕ ПРОГРЕССА ==========
+const STORAGE_KEY = 'puzzle_completed_v39';
+
+function saveCompleted(completed) { localStorage.setItem(STORAGE_KEY, JSON.stringify(completed)); }
+function loadCompleted() {
+  try { const saved = localStorage.getItem(STORAGE_KEY); return saved ? JSON.parse(saved) : []; } catch(e) { return []; }
+}
+
+// ========== СБРОС ВСЕХ ПАЗЛОВ ==========
+function resetAllGames() {
+  saveCompleted([]);
+  for (let game of allGames) {
+    if (game.completed) {
+      game.completed = false;
+      game.puzzleDiv.classList.remove("puzzle-completed");
+      game.game.style.backgroundImage = '';
+      game.game.classList.remove('completed');
+      game.game.innerHTML = '';
+      game.pieces = [];
+      game.createGrid();
+      game.createStack();
+      game.winText = document.createElement("div");
+      game.winText.className = "win";
+      game.winText.textContent = currentLanguage === 'en' ? "✅ Done! 🎉" : "✅ Готово! 🎉";
+      game.game.appendChild(game.winText);
+    }
+  }
+  document.getElementById('congratsOverlay').classList.remove('show');
+}
+
+// ========== ПРОВЕРКА ВСЕХ СОБРАННЫХ ПАЗЛОВ ==========
+function checkAllCompleted() {
+  const completed = loadCompleted();
+  if (completed.length === 15) {
+    document.getElementById('congratsOverlay').classList.add('show');
+  }
+}
+
+// ========== КЛАСС ИГРЫ ==========
+class PuzzleGame {
+  constructor(container, num, isCompleted) {
+    this.num = num;
+    this.img = `picture${num}.jpg`;
+    this.container = container;
+    this.isDesktop = window.innerWidth >= 768;
+    this.tileSize = this.isDesktop ? 120 : 100;
+    this.gameSize = this.isDesktop ? 360 : 300;
+    this.pieces = [];
+    this.stack = [];
+    this.drag = null;
+    this.completed = isCompleted;
+    this.init();
+  }
+  
+  init() {
+    this.createDOM();
+    if (this.completed) {
+      this.showCompleted();
+    } else {
+      this.createGrid();
+      this.createStack();
+    }
+    this.addEvents();
+  }
+  
+  createDOM() {
+    this.puzzleDiv = document.createElement("div");
+    this.puzzleDiv.className = "puzzle";
+    this.puzzleDiv.dataset.num = this.num;
+    
+    let title = document.createElement("h3");
+    title.textContent = currentLanguage === 'en' ? `🧩 Puzzle ${this.num}` : `🧩 Пазл ${this.num}`;
+    this.puzzleDiv.appendChild(title);
+    
+    let content = document.createElement("div");
+    content.className = "puzzle-content";
+    
+    let gameArea = document.createElement("div");
+    gameArea.className = "game-area";
+    
+    this.game = document.createElement("div");
+    this.game.className = "game";
+    this.game.style.width = `${this.gameSize}px`;
+    this.game.style.height = `${this.gameSize}px`;
+    
+    this.winText = document.createElement("div");
+    this.winText.className = "win";
+    this.winText.textContent = currentLanguage === 'en' ? "✅ Done! 🎉" : "✅ Готово! 🎉";
+    this.game.appendChild(this.winText);
+    gameArea.appendChild(this.game);
+    
+    let controls = document.createElement("div");
+    controls.className = "controls";
+    
+    this.shuffleBtn = document.createElement("button");
+    this.shuffleBtn.textContent = currentLanguage === 'en' ? "🔀 Shuffle" : "🔀 Перемешать";
+    controls.appendChild(this.shuffleBtn);
+    
+    this.solutionBtn = document.createElement("button");
+    this.solutionBtn.textContent = currentLanguage === 'en' ? "👁️ Show" : "👁️ Показать";
+    this.solutionBtn.className = "solution-btn";
+    controls.appendChild(this.solutionBtn);
+    
+    gameArea.appendChild(controls);
+    content.appendChild(gameArea);
+    
+    let stackDiv = document.createElement("div");
+    stackDiv.className = "pieces-stack";
+    
+    let stackTitle = document.createElement("div");
+    stackTitle.className = "stack-title";
+    stackTitle.textContent = currentLanguage === 'en' ? "📦 Pieces" : "📦 Кусочки";
+    stackDiv.appendChild(stackTitle);
+    
+    this.stackArea = document.createElement("div");
+    this.stackArea.className = "stack-area";
+    stackDiv.appendChild(this.stackArea);
+    
+    content.appendChild(stackDiv);
+    this.puzzleDiv.appendChild(content);
+    this.container.appendChild(this.puzzleDiv);
+  }
+  
+  showCompleted() {
+    this.game.innerHTML = '';
+    this.game.style.backgroundImage = `url(${this.img})`;
+    this.game.style.backgroundSize = `${this.gameSize}px ${this.gameSize}px`;
+    this.game.style.backgroundPosition = 'center';
+    this.game.classList.add('completed');
+    this.puzzleDiv.classList.add("puzzle-completed");
+    if (this.stackArea) {
+      this.stackArea.innerHTML = '';
+      let msg = document.createElement("div");
+      msg.style.color = "#888";
+      msg.style.fontSize = "0.7rem";
+      msg.textContent = currentLanguage === 'en' ? "Completed!" : "Собран!";
+      this.stackArea.appendChild(msg);
+    }
+  }
+  
+  createGrid() {
+    for (let y = 0; y < 3; y++) {
+      for (let x = 0; x < 3; x++) {
+        let cell = document.createElement("div");
+        cell.style.position = "absolute";
+        cell.style.left = `${x * this.tileSize}px`;
+        cell.style.top = `${y * this.tileSize}px`;
+        cell.style.width = `${this.tileSize}px`;
+        cell.style.height = `${this.tileSize}px`;
+        cell.style.border = "1px dashed rgba(255,255,255,0.2)";
+        cell.style.pointerEvents = "none";
+        this.game.appendChild(cell);
+      }
+    }
+  }
+  
+  createStack() {
+    let pieces = [];
+    for (let y = 0; y < 3; y++) {
+      for (let x = 0; x < 3; x++) {
+        pieces.push({ x, y });
+      }
+    }
+    for (let i = pieces.length - 1; i > 0; i--) {
+      let j = Math.floor(Math.random() * (i + 1));
+      [pieces[i], pieces[j]] = [pieces[j], pieces[i]];
+    }
+    this.stack = pieces;
+    this.updateStack();
+  }
+  
+  updateStack() {
+    if (!this.stackArea || this.completed) return;
+    this.stackArea.innerHTML = '';
+    if (this.stack.length > 0) {
+      let top = this.stack[this.stack.length - 1];
+      let piece = document.createElement("div");
+      piece.className = "stack-piece";
+      piece.style.backgroundImage = `url(${this.img})`;
+      piece.style.backgroundPosition = `-${top.x * this.tileSize}px -${top.y * this.tileSize}px`;
+      piece.style.width = `${this.tileSize * 0.75}px`;
+      piece.style.height = `${this.tileSize * 0.75}px`;
+      piece.style.backgroundSize = `${this.gameSize * 0.75}px ${this.gameSize * 0.75}px`;
+      piece.dataset.x = top.x;
+      piece.dataset.y = top.y;
+      piece.addEventListener("mousedown", e => this.onStackDragStart(e));
+      piece.addEventListener("touchstart", e => this.onStackDragStart(e));
+      this.stackArea.appendChild(piece);
+      
+      let count = document.createElement("div");
+      count.className = "stack-count";
+      count.textContent = `${this.stack.length} ${currentLanguage === 'en' ? 'pcs.' : 'шт.'}`;
+      this.stackArea.appendChild(count);
+    } else {
+      let msg = document.createElement("div");
+      msg.style.color = "#888";
+      msg.style.fontSize = "0.7rem";
+      msg.textContent = currentLanguage === 'en' ? "Done!" : "Готово!";
+      this.stackArea.appendChild(msg);
+    }
+  }
+  
+  getCell(clientX, clientY) {
+    let rect = this.game.getBoundingClientRect();
+    let rx = clientX - rect.left;
+    let ry = clientY - rect.top;
+    if (rx < 0 || rx > this.gameSize || ry < 0 || ry > this.gameSize) return null;
+    let col = Math.floor(rx / this.tileSize);
+    let row = Math.floor(ry / this.tileSize);
+    if (col >= 0 && col < 3 && row >= 0 && row < 3) {
+      return { x: col, y: row, left: col * this.tileSize, top: row * this.tileSize };
+    }
+    return null;
+  }
+  
+  isFree(left, top) {
+    return !this.pieces.some(p => p.left === left && p.top === top);
+  }
+  
+  onStackDragStart(e) {
+    if (this.completed) return;
+    e.preventDefault();
+    let piece = e.target;
+    if (!piece.classList.contains("stack-piece")) return;
+    
+    let clientX = e.clientX || (e.touches ? e.touches[0].clientX : 0);
+    let clientY = e.clientY || (e.touches ? e.touches[0].clientY : 0);
+    let rect = piece.getBoundingClientRect();
+    let offX = clientX - rect.left;
+    let offY = clientY - rect.top;
+    
+    this.drag = {
+      x: parseInt(piece.dataset.x),
+      y: parseInt(piece.dataset.y),
+      piece: piece,
+      offX: offX,
+      offY: offY
+    };
+    
+    let clone = piece.cloneNode(true);
+    clone.style.position = "fixed";
+    clone.style.left = `${clientX - offX}px`;
+    clone.style.top = `${clientY - offY}px`;
+    clone.style.width = `${this.tileSize}px`;
+    clone.style.height = `${this.tileSize}px`;
+    clone.style.backgroundSize = `${this.gameSize}px ${this.gameSize}px`;
+    clone.style.opacity = "0.7";
+    clone.style.pointerEvents = "none";
+    clone.style.zIndex = "9999";
+    document.body.appendChild(clone);
+    this.drag.clone = clone;
+    piece.style.opacity = "0.3";
+    
+    let move = e => this.onDragMove(e);
+    let end = e => this.onStackDragEnd(e);
+    this.drag.move = move;
+    this.drag.end = end;
+    document.addEventListener("mousemove", move);
+    document.addEventListener("mouseup", end);
+    document.addEventListener("touchmove", move);
+    document.addEventListener("touchend", end);
+  }
+  
+  onDragMove(e) {
+    if (!this.drag) return;
+    e.preventDefault();
+    let moveX = e.clientX || (e.touches ? e.touches[0].clientX : 0);
+    let moveY = e.clientY || (e.touches ? e.touches[0].clientY : 0);
+    this.drag.clone.style.left = `${moveX - this.drag.offX}px`;
+    this.drag.clone.style.top = `${moveY - this.drag.offY}px`;
+  }
+  
+  onStackDragEnd(e) {
+    if (!this.drag) return;
+    let endX = e.clientX || (e.changedTouches ? e.changedTouches[0].clientX : 0);
+    let endY = e.clientY || (e.changedTouches ? e.changedTouches[0].clientY : 0);
+    let cell = this.getCell(endX, endY);
+    
+    if (cell && this.isFree(cell.left, cell.top) && this.stack.length > 0) {
+      let gamePiece = document.createElement("div");
+      gamePiece.className = "piece";
+      gamePiece.style.backgroundImage = `url(${this.img})`;
+      gamePiece.style.backgroundPosition = `-${this.drag.x * this.tileSize}px -${this.drag.y * this.tileSize}px`;
+      gamePiece.style.width = `${this.tileSize}px`;
+      gamePiece.style.height = `${this.tileSize}px`;
+      gamePiece.style.backgroundSize = `${this.gameSize}px ${this.gameSize}px`;
+      gamePiece.dataset.x = this.drag.x;
+      gamePiece.dataset.y = this.drag.y;
+      gamePiece.style.left = `${cell.left}px`;
+      gamePiece.style.top = `${cell.top}px`;
+      gamePiece.addEventListener("mousedown", e => this.onPieceDragStart(e));
+      gamePiece.addEventListener("touchstart", e => this.onPieceDragStart(e));
+      this.game.appendChild(gamePiece);
+      this.pieces.push({ element: gamePiece, left: cell.left, top: cell.top, x: this.drag.x, y: this.drag.y });
+      this.stack.pop();
+      this.updateStack();
+    }
+    
+    if (this.drag.clone) this.drag.clone.remove();
+    if (this.drag.piece) this.drag.piece.style.opacity = "1";
+    document.removeEventListener("mousemove", this.drag.move);
+    document.removeEventListener("mouseup", this.drag.end);
+    document.removeEventListener("touchmove", this.drag.move);
+    document.removeEventListener("touchend", this.drag.end);
+    this.drag = null;
+    this.checkWin();
+  }
+  
+  onPieceDragStart(e) {
+    if (this.completed) return;
+    e.preventDefault();
+    e.stopPropagation();
+    let pieceElem = e.target;
+    if (!pieceElem.classList.contains("piece")) return;
+    
+    let index = this.pieces.findIndex(p => p.element === pieceElem);
+    if (index === -1) return;
+    let piece = this.pieces[index];
+    
+    let clientX = e.clientX || (e.touches ? e.touches[0].clientX : 0);
+    let clientY = e.clientY || (e.touches ? e.touches[0].clientY : 0);
+    let rect = pieceElem.getBoundingClientRect();
+    let offX = clientX - rect.left;
+    let offY = clientY - rect.top;
+    
+    this.drag = {
+      index: index,
+      piece: piece,
+      startLeft: piece.left,
+      startTop: piece.top,
+      x: piece.x,
+      y: piece.y,
+      offX: offX,
+      offY: offY
+    };
+    
+    let clone = pieceElem.cloneNode(true);
+    clone.style.position = "fixed";
+    clone.style.left = `${clientX - offX}px`;
+    clone.style.top = `${clientY - offY}px`;
+    clone.style.opacity = "0.7";
+    clone.style.pointerEvents = "none";
+    clone.style.zIndex = "9999";
+    document.body.appendChild(clone);
+    this.drag.clone = clone;
+    pieceElem.style.opacity = "0.3";
+    
+    let move = e => this.onDragMove(e);
+    let end = e => this.onPieceDragEnd(e);
+    this.drag.move = move;
+    this.drag.end = end;
+    document.addEventListener("mousemove", move);
+    document.addEventListener("mouseup", end);
+    document.addEventListener("touchmove", move);
+    document.addEventListener("touchend", end);
+  }
+  
+  onPieceDragEnd(e) {
+    if (!this.drag) return;
+    let endX = e.clientX || (e.changedTouches ? e.changedTouches[0].clientX : 0);
+    let endY = e.clientY || (e.changedTouches ? e.changedTouches[0].clientY : 0);
+    let cell = this.getCell(endX, endY);
+    
+    if (cell && this.isFree(cell.left, cell.top)) {
+      this.drag.piece.left = cell.left;
+      this.drag.piece.top = cell.top;
+      this.drag.piece.element.style.left = `${cell.left}px`;
+      this.drag.piece.element.style.top = `${cell.top}px`;
+    } else if (!cell) {
+      this.stack.push({ x: this.drag.x, y: this.drag.y });
+      this.updateStack();
+      this.drag.piece.element.remove();
+      this.pieces.splice(this.drag.index, 1);
+    } else {
+      this.drag.piece.element.style.left = `${this.drag.startLeft}px`;
+      this.drag.piece.element.style.top = `${this.drag.startTop}px`;
+    }
+    
+    this.drag.piece.element.style.opacity = "1";
+    if (this.drag.clone) this.drag.clone.remove();
+    document.removeEventListener("mousemove", this.drag.move);
+    document.removeEventListener("mouseup", this.drag.end);
+    document.removeEventListener("touchmove", this.drag.move);
+    document.removeEventListener("touchend", this.drag.end);
+    this.drag = null;
+    this.checkWin();
+  }
+  
+  checkWin() {
+    if (this.completed) return;
+    if (this.pieces.length === 9 && this.stack.length === 0) {
+      let correct = true;
+      for (let p of this.pieces) {
+        if (p.left !== p.x * this.tileSize || p.top !== p.y * this.tileSize) {
+          correct = false;
+          break;
+        }
+      }
+      if (correct) {
+        this.completed = true;
+        this.winText.style.opacity = "1";
+        this.puzzleDiv.classList.add("puzzle-completed");
+        let completed = loadCompleted();
+        if (!completed.includes(this.num)) {
+          completed.push(this.num);
+          saveCompleted(completed);
+        }
+        this.showCompleted();
+        
+        if ([1, 4, 8, 11, 14].includes(this.num)) showAd();
+        
+        setTimeout(() => this.winText.style.opacity = "0", 3000);
+        
+        let all = document.querySelectorAll('.puzzle');
+        for (let i = 0; i < all.length; i++) {
+          if (!all[i].classList.contains('puzzle-completed') && parseInt(all[i].dataset.num) > this.num) {
+            all[i].scrollIntoView({ behavior: 'smooth', block: 'center' });
+            break;
+          }
+        }
+        
+        checkAllCompleted();
+      }
+    }
+  }
+  
+  shuffle() {
+    if (this.completed) {
+      let completed = loadCompleted();
+      let newCompleted = completed.filter(n => n !== this.num);
+      saveCompleted(newCompleted);
+      this.completed = false;
+      this.puzzleDiv.classList.remove("puzzle-completed");
+      this.game.style.backgroundImage = '';
+      this.game.classList.remove('completed');
+      this.game.innerHTML = '';
+      this.pieces = [];
+      this.createGrid();
+      this.createStack();
+      this.winText = document.createElement("div");
+      this.winText.className = "win";
+      this.winText.textContent = currentLanguage === 'en' ? "✅ Done! 🎉" : "✅ Готово! 🎉";
+      this.game.appendChild(this.winText);
+    } else {
+      for (let p of this.pieces) p.element.remove();
+      this.pieces = [];
+      this.createStack();
+      this.winText.style.opacity = "0";
+    }
+  }
+  
+  showSolution() {
+    let wasCompleted = this.completed;
+    if (wasCompleted) {
+      let completed = loadCompleted();
+      let newCompleted = completed.filter(n => n !== this.num);
+      saveCompleted(newCompleted);
+      this.completed = false;
+      this.puzzleDiv.classList.remove("puzzle-completed");
+      this.game.style.backgroundImage = '';
+      this.game.classList.remove('completed');
+      this.game.innerHTML = '';
+      this.pieces = [];
+      this.createGrid();
+      this.createStack();
+      this.winText = document.createElement("div");
+      this.winText.className = "win";
+      this.winText.textContent = currentLanguage === 'en' ? "✅ Done! 🎉" : "✅ Готово! 🎉";
+      this.game.appendChild(this.winText);
+    }
+    this.shuffle();
+    setTimeout(() => {
+      for (let p of this.pieces) p.element.remove();
+      this.pieces = [];
+      this.stack = [];
+      for (let y = 0; y < 3; y++) {
+        for (let x = 0; x < 3; x++) {
+          let piece = document.createElement("div");
+          piece.className = "piece";
+          piece.style.backgroundImage = `url(${this.img})`;
+          piece.style.backgroundPosition = `-${x * this.tileSize}px -${y * this.tileSize}px`;
+          piece.style.width = `${this.tileSize}px`;
+          piece.style.height = `${this.tileSize}px`;
+          piece.style.backgroundSize = `${this.gameSize}px ${this.gameSize}px`;
+          piece.dataset.x = x;
+          piece.dataset.y = y;
+          piece.style.left = `${x * this.tileSize}px`;
+          piece.style.top = `${y * this.tileSize}px`;
+          piece.addEventListener("mousedown", e => this.onPieceDragStart(e));
+          piece.addEventListener("touchstart", e => this.onPieceDragStart(e));
+          this.game.appendChild(piece);
+          this.pieces.push({ element: piece, left: x * this.tileSize, top: y * this.tileSize, x: x, y: y });
+        }
+      }
+      this.updateStack();
+      this.winText.textContent = currentLanguage === 'en' ? "🔍 Like this! 🔍" : "🔍 Вот так! 🔍";
+      this.winText.style.opacity = "1";
+      setTimeout(() => {
+        this.winText.style.opacity = "0";
+        this.winText.textContent = currentLanguage === 'en' ? "✅ Done! 🎉" : "✅ Готово! 🎉";
+        if (!wasCompleted) this.shuffle();
+        else {
+          this.completed = true;
+          this.showCompleted();
+          let completed = loadCompleted();
+          if (!completed.includes(this.num)) {
+            completed.push(this.num);
+            saveCompleted(completed);
+          }
+        }
+      }, 3000);
+    }, 100);
+  }
+  
+  addEvents() {
+    this.shuffleBtn.onclick = () => this.shuffle();
+    this.solutionBtn.onclick = () => this.showSolution();
+  }
+}
+
+// ========== ЗАПУСК ==========
+const container = document.getElementById('container');
+const completed = loadCompleted();
+
+container.innerHTML = '';
+
+for (let i = 1; i <= 15; i++) {
+  const game = new PuzzleGame(container, i, completed.includes(i));
+  allGames.push(game);
+}
+
+document.getElementById('resetGameBtn').addEventListener('click', () => {
+  resetAllGames();
+  document.getElementById('congratsOverlay').classList.remove('show');
+});
+
+// ========== БЛОКИРОВКА ПРОКРУТКИ ==========
+document.body.addEventListener('touchmove', function(e) {
+  if (e.target.closest('.game')) e.preventDefault();
+}, { passive: false });
+
+let touchStartY = 0;
+document.body.addEventListener('touchstart', (e) => {
+  touchStartY = e.touches[0].clientY;
+});
+
+document.body.addEventListener('touchmove', (e) => {
+  const currentY = e.touches[0].clientY;
+  const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
+  if (currentY > touchStartY && scrollTop === 0 && !e.target.closest('.game')) {
+    e.preventDefault();
+  }
+}, { passive: false });
+</script>
+</body>
+</html>
